@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transaction Management System</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background: #f8f9fa; }
+        .card { margin-bottom: 20px; }
+        .output { max-height: 300px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+<div class="container my-4">
+    <h1 class="text-center mb-4">Transaction Management System</h1>
+
+    <!-- Create Account -->
+    <div class="card">
+        <div class="card-header">Create Account</div>
+        <div class="card-body">
+            <div class="row g-2">
+                <div class="col-md-5"><input type="text" id="accountName" class="form-control" placeholder="Account Holder Name"></div>
+                <div class="col-md-4"><input type="number" id="accountBalance" class="form-control" placeholder="Balance"></div>
+                <div class="col-md-3"><button class="btn btn-primary w-100" onclick="createAccount()">Create Account</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Accounts List -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            All Accounts
+            <button class="btn btn-sm btn-success" onclick="getAllAccounts()">Refresh</button>
+        </div>
+        <div class="card-body output" id="accountsOutput"></div>
+    </div>
+
+    <!-- Delete Account -->
+    <div class="card">
+        <div class="card-header">Delete Account</div>
+        <div class="card-body d-flex g-2">
+            <input type="number" id="deleteAccountId" class="form-control me-2" placeholder="Account ID">
+            <button class="btn btn-danger" onclick="deleteAccount()">Delete</button>
+        </div>
+    </div>
+
+    <!-- Transaction -->
+    <div class="card">
+        <div class="card-header">Add Transaction</div>
+        <div class="card-body row g-2">
+            <div class="col-md-3"><input type="number" id="transAccountId" class="form-control" placeholder="Account ID"></div>
+            <div class="col-md-3"><input type="number" id="transAmount" class="form-control" placeholder="Amount"></div>
+            <div class="col-md-3">
+                <select id="transType" class="form-select">
+                    <option value="DEBIT">DEBIT</option>
+                    <option value="CREDIT">CREDIT</option>
+                </select>
+            </div>
+            <div class="col-md-3"><button class="btn btn-warning w-100" onclick="addTransaction()">Add Transaction</button></div>
+        </div>
+    </div>
+
+    <!-- Transfer Money -->
+    <div class="card">
+        <div class="card-header">Transfer Money</div>
+        <div class="card-body row g-2">
+            <div class="col-md-3"><input type="number" id="fromAccountId" class="form-control" placeholder="From Account ID"></div>
+            <div class="col-md-3"><input type="number" id="toAccountId" class="form-control" placeholder="To Account ID"></div>
+            <div class="col-md-3"><input type="number" id="transferAmount" class="form-control" placeholder="Amount"></div>
+            <div class="col-md-3"><button class="btn btn-info w-100" onclick="transferMoney()">Transfer</button></div>
+        </div>
+    </div>
+
+    <!-- Transaction History -->
+    <div class="card">
+        <div class="card-header">Transaction History</div>
+        <div class="card-body row g-2">
+            <div class="col-md-4"><input type="number" id="historyAccountId" class="form-control" placeholder="Account ID"></div>
+            <div class="col-md-2"><button class="btn btn-secondary w-100" onclick="getHistory()">Get History</button></div>
+            <div class="col-12 output mt-2" id="historyOutput"></div>
+        </div>
+    </div>
+
+    <!-- Spending Alert -->
+    <div class="card">
+        <div class="card-header">Spending Alert</div>
+        <div class="card-body row g-2">
+            <div class="col-md-4"><input type="number" id="alertAccountId" class="form-control" placeholder="Account ID"></div>
+            <div class="col-md-2"><button class="btn btn-danger w-100" onclick="getAlert()">Check Alert</button></div>
+            <div class="col-12 mt-2 output" id="alertOutput"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap 5 JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    const BASE_URL = "http://localhost:8080";
+
+    // Create Account
+    function createAccount() {
+        const name = document.getElementById("accountName").value;
+        const balance = document.getElementById("accountBalance").value;
+        fetch(`${BASE_URL}/api/accounts?name=${name}&balance=${balance}`, { method: "POST" })
+            .then(res => res.json())
+            .then(data => { alert("Account Created! ID: " + data.accountId); getAllAccounts(); });
+    }
+
+    // Get All Accounts
+    function getAllAccounts() {
+        fetch(`${BASE_URL}/api/accounts`)
+            .then(res => res.json())
+            .then(data => {
+                let html = `<table class="table table-striped">
+                    <thead><tr><th>ID</th><th>Name</th><th>Balance</th><th>Status</th></tr></thead><tbody>`;
+                data.forEach(acc => html += `<tr>
+                    <td>${acc.accountId}</td>
+                    <td>${acc.accountHolderName}</td>
+                    <td>${acc.balance}</td>
+                    <td>${acc.status}</td>
+                </tr>`);
+                html += "</tbody></table>";
+                document.getElementById("accountsOutput").innerHTML = html;
+            });
+    }
+
+    // Delete Account
+    function deleteAccount() {
+        const id = document.getElementById("deleteAccountId").value;
+        fetch(`${BASE_URL}/api/accounts/${id}`, { method: "DELETE" })
+            .then(res => res.text())
+            .then(msg => {
+                document.getElementById("accountsOutput").innerHTML = msg;
+                getAllAccounts();
+            })
+            .catch(err => document.getElementById("accountsOutput").innerHTML = "Error: " + err);
+    }
+
+
+    // Add Transaction
+    function addTransaction() {
+        const id = document.getElementById("transAccountId").value;
+        const amount = document.getElementById("transAmount").value;
+        const type = document.getElementById("transType").value;
+        fetch(`${BASE_URL}/api/transactions`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ accountId: parseInt(id), amount: parseFloat(amount), type })
+        }).then(res => res.json())
+          .then(data => { alert("Transaction Added! ID: " + data.transactionId); getAllAccounts(); });
+    }
+
+    // Transfer Money
+    function transferMoney() {
+        const from = document.getElementById("fromAccountId").value;
+        const to = document.getElementById("toAccountId").value;
+        const amount = document.getElementById("transferAmount").value;
+        fetch(`${BASE_URL}/api/transactions/accounts/transfer?from=${from}&to=${to}&amount=${amount}`, { method: "POST" })
+            .then(res => res.text())
+            .then(msg => { alert(msg); getAllAccounts(); });
+    }
+
+    // Transaction History
+    function getHistory() {
+        const id = document.getElementById("historyAccountId").value;
+        fetch(`${BASE_URL}/api/transactions/api/${id}`)
+            .then(res => res.json())
+            .then(data => {
+                let html = `<table class="table table-bordered">
+                    <thead><tr><th>ID</th><th>Amount</th><th>Type</th><th>Timestamp</th></tr></thead><tbody>`;
+                data.forEach(tx => html += `<tr>
+                    <td>${tx.transactionId}</td>
+                    <td>${tx.amount}</td>
+                    <td>${tx.type}</td>
+                    <td>${tx.timestamp}</td>
+                </tr>`);
+                html += "</tbody></table>";
+                document.getElementById("historyOutput").innerHTML = html;
+            });
+    }
+
+    // Spending Alert
+    function getAlert() {
+        const id = document.getElementById("alertAccountId").value;
+        fetch(`${BASE_URL}/api/transactions/alert/${id}`)
+            .then(res => res.text())
+            .then(msg => document.getElementById("alertOutput").innerText = msg);
+    }
+</script>
+</body>
+</html>
